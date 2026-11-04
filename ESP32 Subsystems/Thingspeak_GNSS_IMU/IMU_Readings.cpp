@@ -6,10 +6,20 @@
 #include <IMU_Readings.h>
 
 Adafruit_MPU6050 mpu;
+bool imu0k = false;
+
+void imuTask(void*) {
+  TickType_t t = xTaskGetTickCount();
+  for (;;) {
+    sensors_event_t a, g, temp;
+    mpu.getEvent(&a, &g, &temp);
+    // store into a buffer / SD queue here
+    vTaskDelayUntil(&t, pdMS_TO_TICKS(20)); // 50 Hz
+  }
+}
 
 void setupIMU(void) {
-  Serial.begin(115200);
-  while (!Serial) {
+  while (1) {
     delay(10); // will pause Zero, Leonardo, etc until serial console opens
   }
 
@@ -20,10 +30,9 @@ void setupIMU(void) {
   // Try to initialize (explicit address & bus)
   if (!mpu.begin(0x68, &Wire)) {
     Serial.println("Failed to find MPU6050 chip");
-    while (1) {
-      delay(10);
-    }
+    return;
   }
+  imu0k = true;
   Serial.println("MPU6050 Found!");
 
   mpu.setAccelerometerRange(MPU6050_RANGE_8_G);
@@ -88,10 +97,13 @@ void setupIMU(void) {
 
   Serial.println("");
   delay(100);
+
+  xTaskCreate(imuTask, "imu", 4096, nullptr, 2, nullptr);
 }
 
-
 void loopIMU() {
+
+  if (!imu0k) return;
 
   /* Get new sensor events with the readings */
   sensors_event_t a, g, temp;

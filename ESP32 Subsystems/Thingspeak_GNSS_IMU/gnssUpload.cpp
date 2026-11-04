@@ -48,7 +48,11 @@ bool waitForNetwork() {
       return true;
     }
 
-    delay(1000);
+    if (timeout % 10 == 0) {
+      Serial.printf("Reg state: %d\n", (int)modem.getNetworkRegState());
+    }
+
+    delay(500);
   }
 
   Serial.println("LTE: TIMEOUT");
@@ -66,7 +70,7 @@ bool NetworkSelect() {
     return false;
   }
 
-  if (!modem.definePDPContext()) {
+  if (!modem.definePDPContext(1, "super")) {
     Serial.println("LTE: PDP context failed");
     return false;
   }
@@ -250,9 +254,6 @@ bool mqttConnect() {
 // SETUP
 
 void setupGNSS() {
-
-  Serial.begin(115200);
-
   delay(5000);
 
   Serial.println();
@@ -277,9 +278,14 @@ void setupGNSS() {
 
   Serial.println("MODEM: OK");
 
+  if (!(modem.setRAT(WALTER_MODEM_RAT_LTEM))) {
+
+    Serial.println("RAT is not connected (bad/uh oh/not fatal)");
+
+  }
 
   // Connect LTE initially
-  if (!lteConnect()) {
+  if (!NetworkSelect()) {
 
     Serial.println("LTE: FAIL");
     return;
@@ -323,7 +329,7 @@ void loopGNSS() {
   Serial.println();
   Serial.println("Reconnecting LTE...");
 
-  if (!lteConnect()) {
+  if (!NetworkSelect()) {
 
     Serial.println("LTE reconnect FAILED");
 

@@ -24,6 +24,7 @@ Built by the HF Radar Sense Enterprise team
 
 
 void setup() {
+  Serial.begin(115200);
   setupIMU();
   setupGNSS();
 }
