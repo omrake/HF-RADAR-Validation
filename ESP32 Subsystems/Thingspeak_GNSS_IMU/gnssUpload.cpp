@@ -50,7 +50,16 @@ bool waitForNetwork() {
       return true;
     }
 
-    Serial.println(modem.getSignalQuality());
+    if (timeout % 4 == 0) {   // every 2 s
+      if (modem.getSignalQuality(&rsp)) {
+        Serial.printf("Reg state: %d | RSRP: %d, RSRQ: %d\n",
+                  s,
+                  rsp.data.signalQuality.rsrp,
+                  rsp.data.signalQuality.rsrq);
+      } else {
+        Serial.printf("Reg state: %d | signal quality command failed\n", s);
+      }
+}
 
     // nudges the modem if not connecting
     if (s == 0 && timeout == 120)
