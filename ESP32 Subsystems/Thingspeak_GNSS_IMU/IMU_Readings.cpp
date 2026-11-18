@@ -19,7 +19,7 @@ void imuTask(void*) {
 }
 
 void setupIMU(void) {
-  while (1) {
+  while (!Serial) {
     delay(10); // will pause Zero, Leonardo, etc until serial console opens
   }
 

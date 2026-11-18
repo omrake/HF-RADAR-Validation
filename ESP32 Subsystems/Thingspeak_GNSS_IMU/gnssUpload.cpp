@@ -43,13 +43,19 @@ bool waitForNetwork() {
 
   for (int timeout = 0; timeout < 300; timeout++) {
 
+    int s = (int)modem.getNetworkRegState();
+
     if (lteConnect()) {
       Serial.println("Connected to the network");
       return true;
     }
 
-    if (timeout % 10 == 0) {
-      Serial.printf("Reg state: %d\n", (int)modem.getNetworkRegState());
+    Serial.println(modem.getSignalQuality());
+
+    // nudges the modem if not connecting
+    if (s == 0 && timeout == 120)
+    {
+      modem.setNetworkSelectionMode(WALTER_MODEM_NETWORK_SEL_MODE_AUTOMATIC);
     }
 
     delay(500);
@@ -142,15 +148,14 @@ void gnssEventHandler(
   );
 
   // Only mark it as a real fix if it actually looks valid.
-  if (
-    latestGnssFix.satCount > 0 &&
-    latestGnssFix.estimatedConfidence <= MAX_GNSS_CONFIDENCE
-  ) {
-
-    gnssFixRcvd = true;
-
-    Serial.println("GNSS: VALID FIX");
-  }
+  if (latestGnssFix.satCount >= 4 &&
+    goodSatCount >= 3 &&
+    latestGnssFix.estimatedConfidence <= 2000.0 &&   // meters; tune to taste
+    fabs(latestGnssFix.latitude) > 0.001 &&
+    fabs(latestGnssFix.longitude) > 0.001) {
+  gnssFixRcvd = true;
+  Serial.println("GNSS: VALID FIX");
+    }
 }
 
 
@@ -254,7 +259,7 @@ bool mqttConnect() {
 // SETUP
 
 void setupGNSS() {
-  delay(5000);
+  delay(500);
 
   Serial.println();
   Serial.println("==============================");
@@ -333,7 +338,7 @@ void loopGNSS() {
 
     Serial.println("LTE reconnect FAILED");
 
-    delay(15000);
+    delay(1500);
 
     return;
   }
@@ -388,6 +393,8 @@ void loopGNSS() {
 
  
   // Publish
+  unsigned long timeToUpload = millis();
+  Serial.println("Publishing...");
 
   if (modem.mqttPublish(
         THINGSPEAK_TOPIC,
