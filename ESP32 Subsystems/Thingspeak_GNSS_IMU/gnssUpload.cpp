@@ -8,7 +8,7 @@
 #define MAX_GNSS_CONFIDENCE 100.0
 
 // Maximum time to wait for a GNSS fix
-#define GNSS_TIMEOUT_MS 120000
+#define GNSS_TIMEOUT_MS 300000
 
 
 // Modem
@@ -50,7 +50,7 @@ bool waitForNetwork() {
       return true;
     }
 
-    if (timeout % 4 == 0) {   // every 2 s
+    if (timeout % 10 == 0) {   // every some s
       if (modem.getSignalQuality(&rsp)) {
         Serial.printf("Reg state: %d | RSRP: %d, RSRQ: %d\n",
                   s,
@@ -179,16 +179,19 @@ bool attemptGNSSFix() {
   Serial.println();
   Serial.println("Starting GNSS...");
 
-  // Turn LTE off.
   if (!lteDisconnect()) {
     return false;
   }
 
   Serial.println("Requesting GNSS fix...");
 
-  if (!modem.gnssPerformAction()) {
+  WalterModemRsp clk = {};
+  modem.gnssGetUTCTime(&clk);
+  Serial.printf("GNSS clock epoch: %lld\n", (long long)clk.data.clock.epochTime);
+  // a small epoch (0-4) means the clock is invalid, a very large number means its working correctly
 
-    Serial.println("GNSS: request failed");
+  if (!modem.gnssPerformAction(WALTER_MODEM_GNSS_ACTION_GET_SINGLE_FIX, &rsp)) {
+    Serial.printf("GNSS: request failed, result %d\n", (int) rsp.result);
     return false;
   }
 
@@ -291,6 +294,13 @@ void setupGNSS() {
   }
 
   Serial.println("MODEM: OK");
+
+  // after "MODEM: OK"
+  if (!modem.gnssConfig()) {
+    Serial.println("GNSS config: FAIL");
+  } else {
+    Serial.println("GNSS config: OK");
+  }
 
   if (!(modem.setRAT(WALTER_MODEM_RAT_LTEM))) {
 

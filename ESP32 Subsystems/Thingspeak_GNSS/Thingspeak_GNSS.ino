@@ -26,7 +26,7 @@
 // The size in bytes of a minimal sensor + GNSS + cellinfo packet
 #define PACKET_SIZE 30
 
-//Sets the prefered raido access technology
+//Sets the prefered radio access technology
 #define RADIO_TECHNOLOGY WALTER_MODEM_RAT_LTEM
 
 
@@ -106,10 +106,6 @@ bool lteConnect() {
 
   return waitForNetwork();
 }
-
-
-
-
 
 //function Disconnects from network preparing for GNSS fix
 
@@ -214,8 +210,6 @@ bool attemptGNSSFix() {
 
     return false;
 }
-
-
 
 
 //GNSS Event Handler
