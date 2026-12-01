@@ -14,7 +14,7 @@
 #define THINGSPEAK_TOPIC "channels/" THINGSPEAK_CHANNEL_ID "/publish"
 
 /*
-Built by the HF Radar Sense Enterprise team
+Built by the HF Radar SENSE Enterprise team
 
  !CHANGES NEEDED TO BE MADE!
 * Make sure that Loop GNSS will run, as it may stop at IMU
