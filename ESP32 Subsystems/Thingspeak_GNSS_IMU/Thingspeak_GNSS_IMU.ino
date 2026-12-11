@@ -1,5 +1,6 @@
 #include <IMU_Readings.h>
 #include <gnssUpload.h>
+#include <SDCardWrite.h>
 
 // IMU pins
 #define SDA_PIN 12
@@ -25,8 +26,14 @@ Built by the HF Radar SENSE Enterprise team
 
 void setup() {
   Serial.begin(115200);
-  setupIMU();
+
+  while (!Serial) { delay(10); }
+
+  setupSD();
   setupGNSS();
+  startRun();
+  setupIMU();
+  
 }
 
 void loop(){

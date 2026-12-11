@@ -2,6 +2,7 @@
 #include <WalterModem.h>
 #include <inttypes.h>
 #include <gnssUpload.h>
+#include <SDCardWrite.h>
 
 // GNSS
 
@@ -34,6 +35,17 @@ bool lteConnect() {
     regState == WALTER_MODEM_NETWORK_REG_REGISTERED_HOME ||
     regState == WALTER_MODEM_NETWORK_REG_REGISTERED_ROAMING
   );
+}
+
+bool syncClockFromLTE() {
+  WalterModemRsp rsp;
+  if (!modem.getClock(&rsp)) return false;
+
+  int64_t epoch = rsp.data.clock.epochTime;
+  if (epoch < 1700000000) return false;   // clock not synced yet (tiny value)
+
+  setClockUTC((time_t)epoch);
+  return true;
 }
 
 
@@ -192,6 +204,7 @@ bool attemptGNSSFix() {
 
   if (!modem.gnssPerformAction(WALTER_MODEM_GNSS_ACTION_GET_SINGLE_FIX, &rsp)) {
     Serial.printf("GNSS: request failed, result %d\n", (int) rsp.result);
+    logTagged("GNSS_EVENT", "request failed");
     return false;
   }
 
@@ -207,6 +220,7 @@ bool attemptGNSSFix() {
 
       Serial.println();
       Serial.println("GNSS: TIMEOUT");
+      logTagged("GNSS_EVENT", "timeout");
 
       return false;
     }
@@ -214,6 +228,12 @@ bool attemptGNSSFix() {
 
   Serial.println();
   Serial.println("GNSS: FIX SUCCESS");
+
+  char buf[96];
+  snprintf(buf, sizeof(buf), "%.6f,%.6f,%d,%.2f",
+         latestGnssFix.latitude, latestGnssFix.longitude,
+         latestGnssFix.satCount, latestGnssFix.estimatedConfidence);
+  logTagged("GNSS", buf);
 
   Serial.printf(
     "Latitude:  %.6f\n"
@@ -304,7 +324,7 @@ void setupGNSS() {
 
   if (!(modem.setRAT(WALTER_MODEM_RAT_LTEM))) {
 
-    Serial.println("RAT is not connected (bad/uh oh/not fatal)");
+    Serial.println("RAT is not connected (bad but not fatal)");
 
   }
 
@@ -316,6 +336,10 @@ void setupGNSS() {
   }
 
   Serial.println("Initial LTE connection successful.");
+  uint32_t start = millis();
+  while (!syncClockFromLTE() && millis() - start < 30000) {
+    delay(1000);
+  }
 }
 
 

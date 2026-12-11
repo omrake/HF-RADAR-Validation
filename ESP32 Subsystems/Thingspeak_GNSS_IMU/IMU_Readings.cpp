@@ -4,6 +4,7 @@
 #include <Adafruit_Sensor.h>
 #include <Wire.h>
 #include <IMU_Readings.h>
+#include <SDCardWrite.h>
 
 Adafruit_MPU6050 mpu;
 bool imu0k = false;
@@ -13,7 +14,8 @@ void imuTask(void*) {
   for (;;) {
     sensors_event_t a, g, temp;
     mpu.getEvent(&a, &g, &temp);
-    // store into a buffer / SD queue here
+    logIMU(a.acceleration.x, a.acceleration.y, a.acceleration.z,
+           g.gyro.x, g.gyro.y, g.gyro.z, temp.temperature);
     vTaskDelayUntil(&t, pdMS_TO_TICKS(20)); // 50 Hz
   }
 }
